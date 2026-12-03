@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المهندس الذكي | التصميم المعماري وحصر الكميات الهندسية</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Tajawal for crisp Arabic Engineering UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Engineering Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        blueprint: {
+                            950: '#070d19',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#0284c7',
+                            500: '#0ea5e9',
+                            400: '#38bdf8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Engineering Blueprint Grid & Scrollbars */
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        .blueprint-bg {
+            background-color: #0b1324;
+            background-image: 
+                linear-gradient(to right, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+                linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+            background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+        }
+
+        .light .blueprint-bg {
+            background-color: #f8fafc;
+            background-image: 
+                linear-gradient(to right, rgba(2, 132, 199, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(2, 132, 199, 0.08) 1px, transparent 1px),
+                linear-gradient(to right, rgba(2, 132, 199, 0.16) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(2, 132, 199, 0.16) 1px, transparent 1px);
+            background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+        }
+
+        canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Print Styling for Official BOQ Report */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-container {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+            }
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+            th, td {
+                border: 1px solid #333 !important;
+                color: #000 !important;
+                padding: 6px !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-blueprint-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Engineering Navigation Header -->
+    <header class="bg-white/90 dark:bg-blueprint-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+                <!-- Brand & Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
+                        <i class="fa-solid fa-compass-drafting text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                            المهندس الذكي
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30">إصدار CAD & BOQ</span>
+                        </h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">منظومة التصميم المعماري وحصر الكميات الإنشائية المتكاملة</p>
+                    </div>
+                </div>
+
+                <!-- Module Switcher Tabs -->
+                <nav class="flex items-center bg-slate-100 dark:bg-blueprint-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <button id="tab-btn-arch" onclick="switchTab('arch')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-sky-600 text-white shadow-md">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>1. التصميم المعماري لقطعة الأرض</span>
+                    </button>
+                    <button id="tab-btn-boq" onclick="switchTab('boq')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:text-sky-500">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>2. الرسم وحصر الكميات (BOQ)</span>
+                    </button>
+                </nav>
+
+                <!-- Theme & Quick Help Actions -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleAssumptionsModal()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-blueprint-800 text-slate-700 dark:text-sky-400 hover:bg-sky-500/10 border border-slate-200 dark:border-slate-700 transition" title="المعادلات والافتراضات الهندسية">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span class="hidden md:inline text-xs font-bold mr-1">المعادلات الهندسية</span>
+                    </button>
+                    <button id="theme-toggle" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-blueprint-800 text-slate-700 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" title="تبديل المظهر الليلي/النهاري">
+                        <i id="theme-icon" class="fa-solid fa-sun"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 1: ARCHITECTURAL LAND PLOT UPLOAD & FLOOR PLAN GENERATOR       -->
+        <!-- ===================================================================== -->
+        <section id="module-arch" class="space-y-6">
+            <!-- Top Intro & Action Bar -->
+            <div class="bg-white dark:bg-blueprint-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-vector-square text-sky-500"></i>
+                        توليد المساقط الأفقية المعمارية لقطع الأراضي
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                        ارفع كروكي أو صورة قطعة الأرض أو أدخل أبعادها الهندسية ليقوم المحرك بتوزيع الفراغات المعمارية والمناور والمداخل تلقائياً.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="generateArchitecturalPlan()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-sky-600/25 flex items-center gap-2 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>توليد التصميم المعماري</span>
+                    </button>
+                    <button onclick="transferPlanToBOQ()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition">
+                        <i class="fa-solid fa-arrow-left-long"></i>
+                        <span>نقل التصميم إلى حصر الكميات</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Right Sidebar: Land Upload & Architectural Parameters -->
+                <div class="lg:col-span-4 space-y-5">
+                    <!-- Land Image Upload Dropzone -->
+                    <div class="bg-white dark:bg-blueprint-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-sky-400 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            1. رفع صورة أو كروكي قطعة الأرض (اختياري)
+                        </h3>
+                        <div id="land-dropzone" onclick="document.getElementById('land-file-input').click()" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 rounded-xl p-5 text-center cursor-pointer transition bg-slate-50/50 dark:bg-blueprint-950/50">
+                            <input type="file" id="land-file-input" accept="image/*" class="hidden" onchange="handleLandImageUpload(event)">
+                            <i class="fa-solid fa-map-location-dot text-3xl text-sky-500 mb-2"></i>
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">اضغط لرفع صورة قطعة الأرض أو اسحبها هنا</p>
+                            <p class="text-[11px] text-slate-400 mt-1">يدعم PNG, JPG, WEBP — سيتم دمج الصورة كخلفية مرجعية للمسقط</p>
+                        </div>
+                        <div id="land-image-controls" class="hidden mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <label class="text-xs text-slate-400 flex items-center gap-2">
+                                <span>شفافية الصورة:</span>
+                                <input type="range" id="land-img-opacity" min="0.1" max="0.9" step="0.1" value="0.35" oninput="generateArchitecturalPlan()" class="w-24 accent-sky-500">
+                            </label>
+                            <button onclick="clearLandImage()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">
+                                <i class="fa-solid fa-trash-can"></i> إزالة الصورة
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Land Dimensions & Urban Code Controls -->
+                    <div class="bg-white dark:bg-blueprint-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-sky-400 flex items-center gap-2">
+                            <i class="fa-solid fa-ruler-combined"></i>
+                            2. أبعاد الأرض والاشتراطات المعمارية
+                        </h3>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">واجهة الأرض / العرض (متر)</label>
+                                <input type="number" id="land-width" value="15" min="6" max="100" step="0.5" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">عمق الأرض / الطول (متر)</label>
+                                <input type="number" id="land-length" value="20" min="8" max="120" step="0.5" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">نوع المشروع المعماري</label>
+                                <select id="building-type" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <option value="residential">عمارة سكنية (شقق)</option>
+                                    <option value="villa">فيلا سكنية مستقلة</option>
+                                    <option value="commercial">مبنى إداري / تجاري</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">عدد الواجهات / الشوارع</label>
+                                <select id="street-facades" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <option value="1">واجهة واحدة (شارع أمامي)</option>
+                                    <option value="2">ناصية (شارعان)</option>
+                                    <option value="3">3 شوارع</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">عدد الأدوار المتكررة</label>
+                                <input type="number" id="floors-count" value="4" min="1" max="20" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">نسبة الارتدادات والمناور (%)</label>
+                                <input type="number" id="void-ratio" value="20" min="10" max="50" step="5" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">نمط التقسيم الداخلي</label>
+                            <select id="layout-variant" onchange="generateArchitecturalPlan()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                                <option value="standard">تقسيم قياسي (3 غرف + استقبال + 2 حمام + مطبخ)</option>
+                                <option value="reception_large">استقبال واسع (ريسبشن 3 قطع + جناح رئيسي)</option>
+                                <option value="duplex_apartments">نموذج شقتين بالدور (أمامية وخلفية)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Left Area: Interactive 2D Architectural Blueprint Canvas & Summary Cards -->
+                <div class="lg:col-span-8 space-y-5">
+                    <!-- Architectural Area Metrics Bar -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">إجمالي مساحة الأرض</span>
+                            <span id="stat-total-land" class="text-xl font-extrabold text-slate-900 dark:text-white mt-1 block">300.0 م²</span>
+                        </div>
+                        <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">المساحة المبنية للدور</span>
+                            <span id="stat-built-area" class="text-xl font-extrabold text-sky-500 mt-1 block">240.0 م²</span>
+                        </div>
+                        <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">المناور والارتدادات</span>
+                            <span id="stat-void-area" class="text-xl font-extrabold text-amber-500 mt-1 block">60.0 م²</span>
+                        </div>
+                        <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">إجمالي المسطحات (كل الأدوار)</span>
+                            <span id="stat-total-gfa" class="text-xl font-extrabold text-emerald-500 mt-1 block">960.0 م²</span>
+                        </div>
+                    </div>
+
+                    <!-- Blueprint Canvas Card -->
+                    <div class="bg-white dark:bg-blueprint-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-50 dark:bg-blueprint-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">لوحة المسقط الأفقي المعماري (مقياس رسم تلقائي 1:100)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="toggle-arch-dims" checked onchange="generateArchitecturalPlan()" class="rounded accent-sky-500">
+                                    <span>إظهار الأبعاد والمساحات</span>
+                                </label>
+                                <button onclick="downloadArchPNG()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-download"></i>
+                                    <span>تصدير اللوحة PNG</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="arch-canvas-wrapper" class="w-full h-[460px] sm:h-[520px] relative blueprint-bg flex items-center justify-center">
+                            <canvas id="archCanvas" class="w-full h-full block"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 2: 2D CAD DRAWER, SECTION UPLOAD & QUANTITY TAKEOFF (BOQ)      -->
+        <!-- ===================================================================== -->
+        <section id="module-boq" class="hidden space-y-6">
+            <!-- Top CAD & Takeoff Toolbar -->
+            <div class="bg-white dark:bg-blueprint-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 no-print">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-drafting-compass text-sky-500"></i>
+                        الرسم الهندسي وحصر الكميات الإنشائية والمعمارية (BOQ)
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        ارسم العناصر الإنشائية مباشرة على اللوحة أو ارفع مخططاً/قطاعاً هندسياً للشفّ فوقه وحساب جميع البنود تلقائياً.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="loadSampleVillaBOQ()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-building"></i>
+                        <span>تحميل مشروع فيلا تجريبي</span>
+                    </button>
+                    <button onclick="clearBOQWorkspace()" class="px-3.5 py-2 rounded-xl bg-rose-600/15 hover:bg-rose-600/25 text-rose-500 border border-rose-500/30 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>مسح اللوحة والحصر</span>
+                    </button>
+                    <button onclick="exportBOQToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>تصدير Excel (CSV)</span>
+                    </button>
+                    <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-print"></i>
+                        <span>طباعة المقايسة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive CAD Drawing Board + Element Properties -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+                <!-- Left/Right CAD Canvas Area (8 Cols) -->
+                <div class="lg:col-span-8 bg-white dark:bg-blueprint-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+                    <!-- Drawing Tools Palette -->
+                    <div class="p-3 bg-slate-50 dark:bg-blueprint-800/80 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5" id="cad-tools-group">
+                            <button onclick="setCadTool('footing')" data-tool="footing" class="cad-tool-btn active px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-sky-600 text-white shadow">
+                                <i class="fa-solid fa-vector-square"></i> قاعدة / لبشة
+                            </button>
+                            <button onclick="setCadTool('column')" data-tool="column" class="cad-tool-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-200 dark:bg-blueprint-900 text-slate-700 dark:text-slate-300 hover:bg-sky-500/20">
+                                <i class="fa-solid fa-square"></i> عمود خرساني
+                            </button>
+                            <button onclick="setCadTool('beam')" data-tool="beam" class="cad-tool-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-200 dark:bg-blueprint-900 text-slate-700 dark:text-slate-300 hover:bg-sky-500/20">
+                                <i class="fa-solid fa-minus"></i> كمرة / سمل
+                            </button>
+                            <button onclick="setCadTool('slab')" data-tool="slab" class="cad-tool-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-200 dark:bg-blueprint-900 text-slate-700 dark:text-slate-300 hover:bg-sky-500/20">
+                                <i class="fa-solid fa-layer-group"></i> بلاطة سقف
+                            </button>
+                            <button onclick="setCadTool('wall')" data-tool="wall" class="cad-tool-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-200 dark:bg-blueprint-900 text-slate-700 dark:text-slate-300 hover:bg-sky-500/20">
+                                <i class="fa-solid fa-trowel-bricks"></i> حائط مباني
+                            </button>
+                            <button onclick="setCadTool('polygon')" data-tool="polygon" class="cad-tool-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-200 dark:bg-blueprint-900 text-slate-700 dark:text-slate-300 hover:bg-sky-500/20">
+                                <i class="fa-solid fa-draw-polygon"></i> مضلع مساحة حرة
+                            </button>
+                        </div>
+
+                        <!-- Upload Section Image & Scale Calibration -->
+                        <div class="flex items-center gap-2">
+                            <button onclick="document.getElementById('cad-bg-input').click()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-bold flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-image"></i>
+                                <span>رفع قطاع/مخطط للشفّ</span>
+                            </button>
+                            <input type="file" id="cad-bg-input" accept="image/*" class="hidden" onchange="handleCadBgUpload(event)">
+                        </div>
+                    </div>
+
+                    <!-- Scale Calibration & Polygon Finish Sub-bar -->
+                    <div class="px-4 py-2 bg-slate-100/70 dark:bg-blueprint-950/80 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-3">
+                            <span class="text-slate-500 dark:text-slate-400 font-semibold">معايرة المقياس:</span>
+                            <label class="flex items-center gap-1">
+                                <input type="number" id="cad-scale-px" value="40" min="5" max="500" onchange="redrawCadCanvas()" class="w-16 px-2 py-0.5 rounded bg-white dark:bg-blueprint-900 border border-slate-300 dark:border-slate-700 text-center font-bold">
+                                <span>بكسل = 1 متر</span>
+                            </label>
+                            <span id="cad-cursor-coords" class="text-sky-500 font-mono hidden sm:inline">X: 0.00m , Y: 0.00m</span>
+                        </div>
+                        <div id="polygon-controls" class="hidden flex items-center gap-2">
+                            <span class="text-amber-400 font-bold">انقر لإضافة نقاط المضلع ثم:</span>
+                            <button onclick="finishPolygon()" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">إغلاق المضلع وحساب المساحة</button>
+                            <button onclick="cancelPolygon()" class="px-2 py-1 rounded bg-rose-600 text-white font-bold">إلغاء</button>
+                        </div>
+                        <div class="text-slate-400">
+                            اسحب بالماوس على اللوحة لرسم العنصر المختار
+                        </div>
+                    </div>
+
+                    <!-- CAD Interactive Canvas -->
+                    <div id="cad-canvas-wrapper" class="w-full h-[430px] relative blueprint-bg">
+                        <canvas id="cadCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Element Dimensions & Manual Entry Form (4 Cols) -->
+                <div class="lg:col-span-4 bg-white dark:bg-blueprint-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-sky-400 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders"></i>
+                                خصائص العنصر الهندسي (الرسم أو الإضافة اليدوية)
+                            </h3>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">نوع البند الإنشائي / المعماري</label>
+                            <select id="item-type-select" onchange="syncDefaultDimensions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold outline-none focus:ring-2 focus:ring-sky-500">
+                                <option value="footing">قواعد خرسانية منفصلة / لبشة (م³)</option>
+                                <option value="column">أعمدة خرسانية مسلحة (م³)</option>
+                                <option value="beam">كمرات وسملات خرسانية (م³)</option>
+                                <option value="slab">بلاطات أسقف خرسانية (م³)</option>
+                                <option value="wall">حوائط مباني طوب (م³ / م²)</option>
+                                <option value="excavation">أعمال حفر هندسي للأساسات (م³)</option>
+                                <option value="finishing">تشطيبات أرضيات ودهانات وبياض (م²)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">تسمية البند / الكود (مثال: ق1، ع2، حائط خارجي)</label>
+                            <input type="text" id="item-label" placeholder="مثال: قاعدة مسلحة ق1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">الطول L (م)</label>
+                                <input type="number" id="item-length" value="2.00" step="0.05" min="0.05" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">العرض W (م)</label>
+                                <input type="number" id="item-width" value="1.80" step="0.05" min="0.05" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">الارتفاع/السمك H (م)</label>
+                                <input type="number" id="item-height" value="0.60" step="0.05" min="0.01" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">العدد / التكرار (Count)</label>
+                                <input type="number" id="item-count" value="1" min="1" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">خصم فتحات / خصومات (م³ أو م²)</label>
+                                <input type="number" id="item-deduction" value="0" min="0" step="0.1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <i class="fa-solid fa-circle-info text-sky-500 ml-1"></i>
+                            <strong>تلميح هندسي:</strong> عند السحب بالماوس على اللوحة، يتم أخذ (الطول × العرض) تلقائياً من الرسم ودمجهما مع (الارتفاع والعدد) المحددين أعلاه!
+                        </div>
+                    </div>
+
+                    <button onclick="addManualBOQItem()" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow-lg shadow-sky-600/20 flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>إضافة البند يدوياً لجدول الحصر</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ===================================================================== -->
+            <!-- AUTOMATIC ENGINEERING QUANTITY TAKEOFF SUMMARY CARDS                  -->
+            <!-- ===================================================================== -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-sky-500"></i>
+                        ملخص الحصر الهندسي الشامل (تحديث لحظي تلقائي)
+                    </h3>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">يشمل معاملات الهالك والانتفاش ونسب التسليح القياسية</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- 1. Total Area -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400">المساحة الكلية للمسقط / البلاطات</p>
+                                <h4 id="sum-total-area" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0.00 م²</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-500">
+                                <i class="fa-solid fa-maximize text-lg"></i>
+                            </div>
+                        </div>
+                        <p id="sum-area-note" class="text-[11px] text-slate-400 mt-2">مسطحات البلاطات والمضلعات المرسومة</p>
+                    </div>
+
+                    <!-- 2. Excavation & Backfill -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400">أعمال الحفر والردم الهندسي</p>
+                                <h4 id="sum-excavation" class="text-2xl font-extrabold text-amber-500 mt-1">0.00 م³</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-amber-500/15 text-amber-500">
+                                <i class="fa-solid fa-digging text-lg"></i>
+                            </div>
+                        </div>
+                        <p id="sum-backfill-note" class="text-[11px] text-slate-400 mt-2">الردم الصافي التقديري: 0.00 م³</p>
+                    </div>
+
+                    <!-- 3. Plain & Reinforced Concrete -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الخرسانة المسلحة (RC)</p>
+                                <h4 id="sum-rc-concrete" class="text-2xl font-extrabold text-indigo-500 mt-1">0.00 م³</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-500">
+                                <i class="fa-solid fa-cubes text-lg"></i>
+                            </div>
+                        </div>
+                        <p id="sum-pc-note" class="text-[11px] text-slate-400 mt-2">خرسانة عادية (نظافة): 0.00 م³</p>
+                    </div>
+
+                    <!-- 4. Estimated Reinforcement Steel -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400">حديد التسليح التقديري</p>
+                                <h4 id="sum-steel-tons" class="text-2xl font-extrabold text-rose-500 mt-1">0.000 طن</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-rose-500/15 text-rose-500">
+                                <i class="fa-solid fa-bars-staggered text-lg"></i>
+                            </div>
+                        </div>
+                        <p id="sum-steel-kg" class="text-[11px] text-slate-400 mt-2">الإجمالي بالكيلوجرام: 0 كجم</p>
+                    </div>
+
+                    <!-- 5. RC Breakdown Details -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm sm:col-span-2">
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">تفصيل الخرسانة المسلحة حسب العنصر الإنشائي:</p>
+                        <div class="grid grid-cols-4 gap-2 text-center">
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] text-slate-400 block">القواعد</span>
+                                <span id="rc-footings" class="text-sm font-extrabold text-sky-500">0.00 م³</span>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] text-slate-400 block">الأعمدة</span>
+                                <span id="rc-columns" class="text-sm font-extrabold text-sky-500">0.00 م³</span>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] text-slate-400 block">الكمرات</span>
+                                <span id="rc-beams" class="text-sm font-extrabold text-sky-500">0.00 م³</span>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] text-slate-400 block">الأسقف</span>
+                                <span id="rc-slabs" class="text-sm font-extrabold text-sky-500">0.00 م³</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. Masonry & Finishing -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400">أعمال المباني (الطوب)</p>
+                                <h4 id="sum-masonry-m3" class="text-xl font-extrabold text-orange-500 mt-1">0.00 م³</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-orange-500/15 text-orange-500">
+                                <i class="fa-solid fa-trowel-bricks text-lg"></i>
+                            </div>
+                        </div>
+                        <p id="sum-masonry-m2" class="text-[11px] text-slate-400 mt-2">مسطح المباني: 0.00 م² (~0 طوبة)</p>
+                    </div>
+
+                    <!-- 7. Plastering, Painting & Flooring -->
+                    <div class="bg-white dark:bg-blueprint-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400">البياض والدهانات والأرضيات</p>
+                                <h4 id="sum-finishing-m2" class="text-xl font-extrabold text-emerald-500 mt-1">0.00 م²</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-500">
+                                <i class="fa-solid fa-paint-roller text-lg"></i>
+                            </div>
+                        </div>
+                        <p id="sum-finishing-breakdown" class="text-[11px] text-slate-400 mt-2">بياض ودهان: 0 م² | أرضيات: 0 م²</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================================== -->
+            <!-- INTERACTIVE BILL OF QUANTITIES (BOQ) & COST ESTIMATION TABLE          -->
+            <!-- ===================================================================== -->
+            <div class="bg-white dark:bg-blueprint-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden print-container">
+                <div class="p-4 bg-slate-50 dark:bg-blueprint-800/80 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-sky-500"></i>
+                            جدول حصر الكميات والمقايسة التقديرية التفصيلية (BOQ)
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">يمكنك تعديل "سعر الوحدة" مباشرة داخل الجدول لحساب التكلفة التقديرية الإجمالية للمشروع.</p>
+                    </div>
+                    <div class="bg-emerald-500/10 border border-emerald-500/30 px-4 py-2 rounded-xl flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300">التكلفة التقديرية الإجمالية:</span>
+                        <span id="grand-total-cost" class="text-lg font-extrabold text-emerald-500">0.00 ج.م / ر.س</span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 dark:bg-blueprint-950 text-slate-600 dark:text-slate-300 text-xs border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-3 px-3 font-bold">كود البند</th>
+                                <th class="py-3 px-3 font-bold">بيان الأعمال والوصف الهندسي</th>
+                                <th class="py-3 px-3 font-bold text-center">الوحدة</th>
+                                <th class="py-3 px-3 font-bold text-center">العدد</th>
+                                <th class="py-3 px-3 font-bold text-center">الأبعاد (طول × عرض × ارتفاع)</th>
+                                <th class="py-3 px-3 font-bold text-center">الخصومات</th>
+                                <th class="py-3 px-3 font-bold text-center">الكمية الصافية</th>
+                                <th class="py-3 px-3 font-bold text-center">سعر الوحدة (تقديري)</th>
+                                <th class="py-3 px-3 font-bold text-center">الإجمالي</th>
+                                <th class="py-3 px-3 font-bold text-center no-print">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="boq-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Engineering Assumptions & Formulas Modal -->
+    <div id="assumptions-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-blueprint-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-square-root-variable text-sky-500"></i>
+                    المرجعية الهندسية والمعادلات المستخدمة في الحصر
+                </h3>
+                <button onclick="toggleAssumptionsModal()" class="text-slate-400 hover:text-rose-500 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                    <h4 class="font-bold text-sky-500 mb-1">1. أعمال الحفر والردم والخرسانة العادية (PC):</h4>
+                    <p>• في حال عدم إدخال بند حفر منفصل، يقوم المحرك تلقائياً بتقدير الحفر الهندسي أسفل القواعد بإضافة <strong>رفرفة تشغيل 0.30م</strong> من كل جانب وعمق حفر افتراضي <strong>1.50م</strong>.</p>
+                    <p>• الخرسانة العادية أسفل القواعد تُحسب بسمك افتراضي <strong>0.30م</strong> وبزيادة رفرفة 0.30م في الطول والعرض عن القاعدة المسلحة.</p>
+                    <p>• الردم الهندسي = إجمالي الحفر − (حجم الخرسانة العادية + الخرسانة المسلحة تحت منسوب الصفر المعماري).</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                    <h4 class="font-bold text-indigo-500 mb-1">2. معدلات حديد التسليح التقديرية (Rebar Ratios):</h4>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><strong>القواعد واللبشة (Footings):</strong> 85 كجم / م³ خرسانة مسلحة.</li>
+                        <li><strong>الأعمدة الخرسانية (Columns):</strong> 140 كجم / م³ خرسانة مسلحة.</li>
+                        <li><strong>الكمرات والسملات (Beams):</strong> 110 كجم / م³ خرسانة مسلحة.</li>
+                        <li><strong>بلاطات الأسقف (Slabs):</strong> 100 كجم / م³ خرسانة مسلحة.</li>
+                    </ul>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-blueprint-950 border border-slate-200 dark:border-slate-800">
+                    <h4 class="font-bold text-emerald-500 mb-1">3. أعمال المباني والبياض والدهانات:</h4>
+                    <p>• حوائط المباني بسمك ≥ 0.20م تُحصر بالمتر المكعب (م³) بمعدل 400 طوبة/م³، والحوائط القواطيع (< 0.20م) تُحصر بالمتر المربع (م²).</p>
+                    <p>• البياض الداخلي والخارجي والدهانات تُستنتج تلقائياً من وجهي الحوائط (2 × مسطح الحوائط) مضافاً إليها مسطحات الأسقف، مع خصم الفتحات.</p>
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="toggleAssumptionsModal()" class="px-5 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">فهمت، إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-blueprint-900 border-t border-slate-200 dark:border-slate-800 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
+        المهندس الذكي © 2026 — نظام التصميم المعماري وحصر الكميات الإنشائية الهندسية المتكامل
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT ENGINE: ARCHITECTURAL GENERATOR + 2D CAD + BOQ CALCULATOR   -->
+    <!-- ===================================================================== -->
+    <script>
+        // -------------------------------------------------------------------------
+        // 1. GLOBAL STATE & INITIALIZATION
+        // -------------------------------------------------------------------------
+        let currentTab = 'arch';
+        let uploadedLandImage = null;
+        let uploadedCadBgImage = null;
+
+        // CAD Workspace State
+        let activeCadTool = 'footing';
+        let cadElements = []; // Stores drawn & manual engineering items
+        let isDrawing = false;
+        let dragStart = null;
+        let dragCurrent = null;
+        let polygonPoints = []; // For free polygon area measurement
+
+        // Default Unit Prices (Editable in BOQ Table)
+        const defaultPrices = {
+            footing: 4800,
+            column: 5600,
+            beam: 5200,
+            slab: 5000,
+            wall: 1450,
+            excavation: 180,
+            finishing: 320,
+            polygon: 350
+        };
+
+        // Engineering Steel Ratios (kg per m3 of RC)
+        const steelRatios = {
+            footing: 85,
+            column: 140,
+            beam: 110,
+            slab: 100
+        };
+
+        // Tool Display Metadata
+        const toolMeta = {
+            footing: { code: 'RC-F', name: 'خرسانة مسلحة للقواعد والأساسات', unit: 'م³', color: '#0284c7', fill: 'rgba(2, 132, 199, 0.25)' },
+            column:  { code: 'RC-C', name: 'خرسانة مسلحة للأعمدة', unit: 'م³', color: '#e11d48', fill: 'rgba(225, 29, 72, 0.35)' },
+            beam:    { code: 'RC-B', name: 'خرسانة مسلحة للكمرات والسملات', unit: 'م³', color: '#7c3aed', fill: 'rgba(124, 58, 237, 0.28)' },
+            slab:    { code: 'RC-S', name: 'خرسانة مسلحة لبلاطات الأسقف', unit: 'م³', color: '#0d9488', fill: 'rgba(13, 148, 136, 0.16)' },
+            wall:    { code: 'MS-W', name: 'أعمال مباني طوب', unit: 'م³', color: '#d97706', fill: 'rgba(217, 119, 6, 0.30)' },
+            excavation: { code: 'EX-01', name: 'أعمال حفر هندسي للأساسات', unit: 'م³', color: '#b45309', fill: 'rgba(180, 83, 9, 0.20)' },
+            finishing:  { code: 'FN-01', name: 'أعمال تشطيبات وبياض وأرضيات', unit: 'م²', color: '#10b981', fill: 'rgba(16, 185, 129, 0.20)' },
+            polygon: { code: 'AR-P', name: 'مسطح مضلع حر (أرضيات / بلاطات)', unit: 'م²', color: '#38bdf8', fill: 'rgba(56, 189, 248, 0.22)' }
+        };
+
+        // Toast Notification System (No alert())
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                info: 'bg-sky-600 text-white border-sky-400',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                error: 'bg-rose-600 text-white border-rose-400'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                icon.className = 'fa-solid fa-moon';
+            } else {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun';
+            }
+            generateArchitecturalPlan();
+            redrawCadCanvas();
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            currentTab = tab;
+            const archSec = document.getElementById('module-arch');
+            const boqSec = document.getElementById('module-boq');
+            const archBtn = document.getElementById('tab-btn-arch');
+            const boqBtn = document.getElementById('tab-btn-boq');
+
+            if (tab === 'arch') {
+                archSec.classList.remove('hidden');
+                boqSec.classList.add('hidden');
+                archBtn.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-sky-600 text-white shadow-md';
+                boqBtn.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:text-sky-500';
+                resizeCanvases();
+                generateArchitecturalPlan();
+            } else {
+                archSec.classList.add('hidden');
+                boqSec.classList.remove('hidden');
+                boqBtn.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-sky-600 text-white shadow-md';
+                archBtn.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:text-sky-500';
+                resizeCanvases();
+                redrawCadCanvas();
+            }
+        }
+
+        function toggleAssumptionsModal() {
+            const modal = document.getElementById('assumptions-modal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // Responsive Canvas Resizer
+        function resizeCanvases() {
+            const archCanvas = document.getElementById('archCanvas');
+            const archWrap = document.getElementById('arch-canvas-wrapper');
+            if (archCanvas && archWrap && archWrap.clientWidth > 0) {
+                archCanvas.width = archWrap.clientWidth;
+                archCanvas.height = archWrap.clientHeight;
+            }
+
+            const cadCanvas = document.getElementById('cadCanvas');
+            const cadWrap = document.getElementById('cad-canvas-wrapper');
+            if (cadCanvas && cadWrap && cadWrap.clientWidth > 0) {
+                cadCanvas.width = cadWrap.clientWidth;
+                cadCanvas.height = cadWrap.clientHeight;
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 2. MODULE 1: ARCHITECTURAL LAND PLOT UPLOAD & FLOOR PLAN GENERATOR
+        // -------------------------------------------------------------------------
+        function handleLandImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    uploadedLandImage = img;
+                    document.getElementById('land-image-controls').classList.remove('hidden');
+                    showToast('تم رفع صورة قطعة الأرض بنجاح ودمجها مع المخطط', 'success');
+                    generateArchitecturalPlan();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearLandImage() {
+            uploadedLandImage = null;
+            document.getElementById('land-file-input').value = '';
+            document.getElementById('land-image-controls').classList.add('hidden');
+            generateArchitecturalPlan();
+            showToast('تمت إزالة صورة الأرض المرجعية', 'info');
+        }
+
+        function generateArchitecturalPlan() {
+            resizeCanvases();
+            const canvas = document.getElementById('archCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            // Read Inputs
+            const landW = Math.max(6, parseFloat(document.getElementById('land-width').value) || 15);
+            const landL = Math.max(8, parseFloat(document.getElementById('land-length').value) || 20);
+            const buildingType = document.getElementById('building-type').value;
+            const facades = parseInt(document.getElementById('street-facades').value) || 1;
+            const floors = Math.max(1, parseInt(document.getElementById('floors-count').value) || 4);
+            const voidRatio = Math.min(50, Math.max(10, parseFloat(document.getElementById('void-ratio').value) || 20)) / 100;
+            const variant = document.getElementById('layout-variant').value;
+            const showDims = document.getElementById('toggle-arch-dims').checked;
+
+            // Calculate Areas
+            const totalLandArea = landW * landL;
+            const builtArea = totalLandArea * (1 - voidRatio);
+            const voidArea = totalLandArea - builtArea;
+            const totalGFA = builtArea * floors;
+
+            // Update Summary DOM
+            document.getElementById('stat-total-land').textContent = `${totalLandArea.toFixed(1)} م²`;
+            document.getElementById('stat-built-area').textContent = `${builtArea.toFixed(1)} م²`;
+            document.getElementById('stat-void-area').textContent = `${voidArea.toFixed(1)} م²`;
+            document.getElementById('stat-total-gfa').textContent = `${totalGFA.toFixed(1)} م²`;
+
+            // Determine Drawing Scale to fit canvas comfortably
+            const margin = 65;
+            const availW = W - margin * 2;
+            const availH = H - margin * 2;
+            const scale = Math.min(availW / landW, availH / landL);
+
+            const drawLandW = landW * scale;
+            const drawLandL = landL * scale;
+            const startX = (W - drawLandW) / 2;
+            const startY = (H - drawLandL) / 2;
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const wallColor = isDark ? '#38bdf8' : '#0369a1';
+            const innerWallColor = isDark ? '#94a3b8' : '#334155';
+            const textColor = isDark ? '#f8fafc' : '#0f172a';
+            const dimColor = isDark ? '#fbbf24' : '#b45309';
+
+            // 1. Draw Uploaded Land Image Background if present
+            if (uploadedLandImage) {
+                ctx.save();
+                ctx.globalAlpha = parseFloat(document.getElementById('land-img-opacity').value) || 0.35;
+                ctx.drawImage(uploadedLandImage, startX, startY, drawLandW, drawLandL);
+                ctx.restore();
+            }
+
+            // 2. Draw Land Boundary (حدود قطعة الأرض)
+            ctx.save();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 5]);
+            ctx.strokeRect(startX, startY, drawLandW, drawLandL);
+            ctx.setLineDash([]);
+
+            // Street Labels
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = 'bold 12px Cairo';
+            ctx.textAlign = 'center';
+            ctx.fillText('الشارع الرئيسي (واجهة أمامية)', startX + drawLandW / 2, startY + drawLandL + 22);
+            if (facades >= 2) {
+                ctx.save();
+                ctx.translate(startX - 18, startY + drawLandL / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.fillText('شارع جانبي (ناصية)', 0, 0);
+                ctx.restore();
+            }
+            if (facades >= 3) {
+                ctx.save();
+                ctx.translate(startX + drawLandW + 18, startY + drawLandL / 2);
+                ctx.rotate(Math.PI / 2);
+                ctx.fillText('شارع جانبي ثانٍ', 0, 0);
+                ctx.restore();
+            }
+
+            // 3. Calculate Building Footprint with Setbacks (الارتدادات)
+            const linearShrink = Math.sqrt(1 - voidRatio);
+            const bW = drawLandW * linearShrink;
+            const bL = drawLandL * linearShrink;
+            const bX = startX + (drawLandW - bW) / 2;
+            const bY = startY + (drawLandL - bL) / 2;
+
+            // Footprint Fill
+            ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(255, 255, 255, 0.88)';
+            ctx.fillRect(bX, bY, bW, bL);
+
+            // Outer Structural Walls (Thick)
+            ctx.strokeStyle = wallColor;
+            ctx.lineWidth = 4.5;
+            ctx.strokeRect(bX, bY, bW, bL);
+
+            // 4. Generate Internal Architectural Rooms & Circulation
+            const realBW = landW * linearShrink;
+            const realBL = landL * linearShrink;
+            let rooms = [];
+
+            if (buildingType === 'commercial') {
+                // Commercial / Admin Open Plan + Core
+                const coreW = bW * 0.24;
+                const coreH = bL * 0.35;
+                rooms = [
+                    { name: 'صالة عرض / مكاتب مفتوحة', x: bX, y: bY + coreH, w: bW, h: bL - coreH, rw: realBW, rl: realBL * 0.65 },
+                    { name: 'مكتب إداري 1', x: bX, y: bY, w: bW * 0.38, h: coreH, rw: realBW * 0.38, rl: realBL * 0.35 },
+                    { name: 'نواة السلم والمصعد', x: bX + bW * 0.38, y: bY, w: coreW, h: coreH, rw: realBW * 0.24, rl: realBL * 0.35, isCore: true },
+                    { name: 'دورات مياه وبوفيه', x: bX + bW * 0.62, y: bY, w: bW * 0.38, h: coreH, rw: realBW * 0.38, rl: realBL * 0.35 }
+                ];
+            } else if (variant === 'duplex_apartments') {
+                // Two Apartments per floor + Central Staircase & Lightwell
+                const halfW = bW / 2;
+                const coreH = bL * 0.24;
+                rooms = [
+                    { name: 'استقبال شقة (1)', x: bX, y: bY + bL * 0.58, w: halfW, h: bL * 0.42, rw: realBW / 2, rl: realBL * 0.42 },
+                    { name: 'استقبال شقة (2)', x: bX + halfW, y: bY + bL * 0.58, w: halfW, h: bL * 0.42, rw: realBW / 2, rl: realBL * 0.42 },
+                    { name: 'غرف نوم شقة (1)', x: bX, y: bY, w: halfW * 0.72, h: bL * 0.58, rw: (realBW / 2) * 0.72, rl: realBL * 0.58 },
+                    { name: 'غرف نوم شقة (2)', x: bX + halfW + halfW * 0.28, y: bY, w: halfW * 0.72, h: bL * 0.58, rw: (realBW / 2) * 0.72, rl: realBL * 0.58 },
+                    { name: 'سلم رئيسي ومنور', x: bX + halfW * 0.72, y: bY + coreH, w: halfW * 0.56, h: bL * 0.34, rw: realBW * 0.28, rl: realBL * 0.34, isCore: true },
+                    { name: 'مناور خدمات وحمامات', x: bX + halfW * 0.72, y: bY, w: halfW * 0.56, h: coreH, rw: realBW * 0.28, rl: realBL * 0.24, isVoid: true }
+                ];
+            } else {
+                // Standard / Villa / Large Reception Layout
+                const recRatio = variant === 'reception_large' ? 0.46 : 0.38;
+                const recH = bL * recRatio;
+                const upperH = bL - recH;
+                const leftColW = bW * 0.35;
+                const midColW = bW * 0.30;
+                const rightColW = bW * 0.35;
+
+                rooms = [
+                    // Front Reception Zone
+                    { name: buildingType === 'villa' ? 'صالة استقبال وضيافة رئيسية' : 'ريسبشن واستقبال', x: bX + bW * 0.25, y: bY + upperH, w: bW * 0.75, h: recH, rw: realBW * 0.75, rl: realBL * recRatio },
+                    { name: 'تراس / مدخل', x: bX, y: bY + upperH, w: bW * 0.25, h: recH, rw: realBW * 0.25, rl: realBL * recRatio },
+                    // Rear & Middle Bedrooms & Services
+                    { name: 'غرفة نوم رئيسية (Master)', x: bX, y: bY, w: leftColW, h: upperH * 0.55, rw: realBW * 0.35, rl: realBL * (1 - recRatio) * 0.55 },
+                    { name: 'غرفة نوم (2)', x: bX, y: bY + upperH * 0.55, w: leftColW, h: upperH * 0.45, rw: realBW * 0.35, rl: realBL * (1 - recRatio) * 0.45 },
+                    { name: 'غرفة نوم (3)', x: bX + leftColW + midColW, y: bY, w: rightColW, h: upperH * 0.52, rw: realBW * 0.35, rl: realBL * (1 - recRatio) * 0.52 },
+                    { name: 'مطبخ رئيسي', x: bX + leftColW + midColW, y: bY + upperH * 0.52, w: rightColW, h: upperH * 0.48, rw: realBW * 0.35, rl: realBL * (1 - recRatio) * 0.48 },
+                    // Central Service Core (Stairs, Lightwell, Bathrooms)
+                    { name: 'منور تهوية', x: bX + leftColW, y: bY, w: midColW * 0.48, h: upperH * 0.35, rw: realBW * 0.14, rl: realBL * (1 - recRatio) * 0.35, isVoid: true },
+                    { name: 'حمام رئيسي', x: bX + leftColW + midColW * 0.48, y: bY, w: midColW * 0.52, h: upperH * 0.35, rw: realBW * 0.16, rl: realBL * (1 - recRatio) * 0.35 },
+                    { name: 'السلم والمصعد', x: bX + leftColW, y: bY + upperH * 0.35, w: midColW, h: upperH * 0.38, rw: realBW * 0.30, rl: realBL * (1 - recRatio) * 0.38, isCore: true },
+                    { name: 'طرق توزيع وحمام ضيوف', x: bX + leftColW, y: bY + upperH * 0.73, w: midColW, h: upperH * 0.27, rw: realBW * 0.30, rl: realBL * (1 - recRatio) * 0.27 }
+                ];
+            }
+
+            // Render Rooms, Partitions, Door Swings & Labels
+            rooms.forEach(room => {
+                if (room.isVoid) {
+                    ctx.fillStyle = isDark ? 'rgba(245, 158, 11, 0.12)' : 'rgba(245, 158, 11, 0.18)';
+                    ctx.fillRect(room.x, room.y, room.w, room.h);
+                    // Draw cross lines for lightwell/shaft
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(room.x, room.y);
+                    ctx.lineTo(room.x + room.w, room.y + room.h);
+                    ctx.moveTo(room.x + room.w, room.y);
+                    ctx.lineTo(room.x, room.y + room.h);
+                    ctx.stroke();
+                } else if (room.isCore) {
+                    ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(2, 132, 199, 0.12)';
+                    ctx.fillRect(room.x, room.y, room.w, room.h);
+                    // Draw Staircase Steps
+                    const steps = 7;
+                    const stepH = room.h / steps;
+                    ctx.strokeStyle = wallColor;
+                    ctx.lineWidth = 1;
+                    for (let i = 1; i < steps; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(room.x + 4, room.y + i * stepH);
+                        ctx.lineTo(room.x + room.w - 4, room.y + i * stepH);
+                        ctx.stroke();
+                    }
+                }
+
+                // Room Partition Border
+                ctx.strokeStyle = innerWallColor;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(room.x, room.y, room.w, room.h);
+
+                // Architectural Door Swing Arc indicator
+                if (!room.isVoid && room.w > 35 && room.h > 35) {
+                    ctx.strokeStyle = '#10b981';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.arc(room.x + 12, room.y + room.h, 14, -Math.PI / 2, 0);
+                    ctx.stroke();
+                }
+
+                // Room Name & Dimensions Text
+                const cx = room.x + room.w / 2;
+                const cy = room.y + room.h / 2;
+                ctx.fillStyle = textColor;
+                ctx.font = 'bold 11px Cairo';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(room.name, cx, showDims ? cy - 7 : cy);
+
+                if (showDims) {
+                    ctx.fillStyle = dimColor;
+                    ctx.font = '600 10px Cairo';
+                    ctx.fillText(`${room.rw.toFixed(1)}×${room.rl.toFixed(1)}م (${(room.rw * room.rl).toFixed(1)}م²)`, cx, cy + 8);
+                }
+            });
+
+            // 5. Outer Dimension Lines (خطوط الأبعاد الخارجية للأرض)
+            if (showDims) {
+                ctx.strokeStyle = dimColor;
+                ctx.fillStyle = dimColor;
+                ctx.lineWidth = 1.2;
+                ctx.font = 'bold 12px Cairo';
+
+                // Top Width Dimension
+                const topDimY = startY - 16;
+                ctx.beginPath();
+                ctx.moveTo(startX, topDimY);
+                ctx.lineTo(startX + drawLandW, topDimY);
+                ctx.moveTo(startX, topDimY - 5);
+                ctx.lineTo(startX, topDimY + 5);
+                ctx.moveTo(startX + drawLandW, topDimY - 5);
+                ctx.lineTo(startX + drawLandW, topDimY + 5);
+                ctx.stroke();
+                ctx.fillText(`عرض الأرض: ${landW.toFixed(1)} م`, startX + drawLandW / 2, topDimY - 10);
+
+                // Right Length Dimension
+                const rightDimX = startX + drawLandW + 36;
+                ctx.beginPath();
+                ctx.moveTo(rightDimX, startY);
+                ctx.lineTo(rightDimX, startY + drawLandL);
+                ctx.moveTo(rightDimX - 5, startY);
+                ctx.lineTo(rightDimX + 5, startY);
+                ctx.moveTo(rightDimX - 5, startY + drawLandL);
+                ctx.lineTo(rightDimX + 5, startY + drawLandL);
+                ctx.stroke();
+                ctx.save();
+                ctx.translate(rightDimX + 14, startY + drawLandL / 2);
+                ctx.rotate(Math.PI / 2);
+                ctx.fillText(`طول الأرض: ${landL.toFixed(1)} م`, 0, 0);
+                ctx.restore();
+            }
+
+            // 6. North Arrow & Architectural Scale Bar (سهم الشمال ومقياس الرسم)
+            drawNorthArrowAndScale(ctx, W - 45, 45, scale, isDark);
+            ctx.restore();
+        }
+
+        function drawNorthArrowAndScale(ctx, x, y, scale, isDark) {
+            ctx.save();
+            ctx.strokeStyle = isDark ? '#38bdf8' : '#0284c7';
+            ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
+            ctx.lineWidth = 2;
+
+            // North Circle & Arrow
+            ctx.beginPath();
+            ctx.arc(x, y, 18, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x, y - 14);
+            ctx.lineTo(x - 6, y + 8);
+            ctx.lineTo(x, y + 3);
+            ctx.lineTo(x + 6, y + 8);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.font = 'bold 10px Cairo';
+            ctx.textAlign = 'center';
+            ctx.fillText('شمال N', x, y + 30);
+
+            // 2-Meter Scale Bar at bottom-left
+            const barW = Math.max(30, scale * 2);
+            ctx.fillRect(20, ctx.canvas.height - 22, barW, 4);
+            ctx.fillText('0        1م        2م', 20 + barW / 2, ctx.canvas.height - 30);
+            ctx.restore();
+        }
+
+        function downloadArchPNG() {
+            const canvas = document.getElementById('archCanvas');
+            const link = document.createElement('a');
+            link.download = 'المسقط_المعماري_المهندس_الذكي.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('تم تصدير لوحة المسقط الأفقي المعماري كصورة PNG', 'success');
+        }
+
+        // Transfer Generated Architectural Plan directly into BOQ Engine!
+        function transferPlanToBOQ() {
+            const landW = parseFloat(document.getElementById('land-width').value) || 15;
+            const landL = parseFloat(document.getElementById('land-length').value) || 20;
+            const floors = parseInt(document.getElementById('floors-count').value) || 4;
+            const voidRatio = (parseFloat(document.getElementById('void-ratio').value) || 20) / 100;
+
+            const linearShrink = Math.sqrt(1 - voidRatio);
+            const bW = +(landW * linearShrink).toFixed(2);
+            const bL = +(landL * linearShrink).toFixed(2);
+            const estCols = Math.max(6, Math.ceil((bW / 4 + 1) * (bL / 4 + 1)));
+
+            cadElements = [
+                {
+                    id: Date.now() + 1,
+                    type: 'footing',
+                    label: `قواعد مسلحة للمبنى (${estCols} قاعدة)`,
+                    length: 2.20,
+                    width: 2.00,
+                    height: 0.60,
+                    count: estCols,
+                    deduction: 0,
+                    unitPrice: defaultPrices.footing,
+                    x: 40, y: 40, w: 88, h: 80
+                },
+                {
+                    id: Date.now() + 2,
+                    type: 'column',
+                    label: `أعمدة خرسانية لعدد ${floors} أدوار`,
+                    length: 0.60,
+                    width: 0.30,
+                    height: 3.20,
+                    count: estCols * floors,
+                    deduction: 0,
+                    unitPrice: defaultPrices.column,
+                    x: 160, y: 50, w: 30, h: 30
+                },
+                {
+                    id: Date.now() + 3,
+                    type: 'slab',
+                    label: `بلاطات أسقف خرسانية (${floors} أدوار)`,
+                    length: bL,
+                    width: bW,
+                    height: 0.16,
+                    count: floors,
+                    deduction: 0,
+                    unitPrice: defaultPrices.slab,
+                    x: 220, y: 40, w: bL * 14, h: bW * 14
+                },
+                {
+                    id: Date.now() + 4,
+                    type: 'beam',
+                    label: `كمرات وسملات رابطة (${floors} أدوار)`,
+                    length: +(2 * (bW + bL) * 1.6).toFixed(2),
+                    width: 0.25,
+                    height: 0.60,
+                    count: floors,
+                    deduction: 0,
+                    unitPrice: defaultPrices.beam,
+                    x: 40, y: 160, w: 140, h: 20
+                },
+                {
+                    id: Date.now() + 5,
+                    type: 'wall',
+                    label: `حوائط مباني خارجية وداخلية (${floors} أدوار)`,
+                    length: +(2 * (bW + bL) * 2.1).toFixed(2),
+                    width: 0.25,
+                    height: 2.80,
+                    count: floors,
+                    deduction: +(floors * 14).toFixed(1),
+                    unitPrice: defaultPrices.wall,
+                    x: 40, y: 210, w: 150, h: 18
+                }
+            ];
+
+            switchTab('boq');
+            recalculateAllBOQ();
+            showToast('تم تحويل المسقط المعماري إلى عناصر إنشائية وحساب مقايسة الكميات بنجاح!', 'success');
+        }
+
+        // -------------------------------------------------------------------------
+        // 3. MODULE 2: 2D STRUCTURAL/ARCHITECTURAL CAD DRAWER & QUANTITY TAKEOFF
+        // -------------------------------------------------------------------------
+        function setCadTool(tool) {
+            activeCadTool = tool;
+            polygonPoints = [];
+            document.getElementById('polygon-controls').classList.add('hidden');
+
+            document.querySelectorAll('.cad-tool-btn').forEach(btn => {
+                if (btn.dataset.tool === tool) {
+                    btn.className = 'cad-tool-btn active px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-sky-600 text-white shadow';
+                } else {
+                    btn.className = 'cad-tool-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-200 dark:bg-blueprint-900 text-slate-700 dark:text-slate-300 hover:bg-sky-500/20';
+                }
+            });
+
+            if (tool !== 'polygon') {
+                document.getElementById('item-type-select').value = tool;
+                syncDefaultDimensions();
+            } else {
+                document.getElementById('polygon-controls').classList.remove('hidden');
+            }
+            redrawCadCanvas();
+        }
+
+        function syncDefaultDimensions() {
+            const type = document.getElementById('item-type-select').value;
+            const l = document.getElementById('item-length');
+            const w = document.getElementById('item-width');
+            const h = document.getElementById('item-height');
+
+            const presets = {
+                footing:    { l: 2.00, w: 1.80, h: 0.60 },
+                column:     { l: 0.60, w: 0.30, h: 3.20 },
+                beam:       { l: 4.50, w: 0.25, h: 0.60 },
+                slab:       { l: 10.0, w: 8.00, h: 0.16 },
+                wall:       { l: 6.00, w: 0.25, h: 3.00 },
+                excavation: { l: 12.0, w: 10.0, h: 1.50 },
+                finishing:  { l: 5.00, w: 4.00, h: 1.00 }
+            };
+            if (presets[type]) {
+                l.value = presets[type].l;
+                w.value = presets[type].w;
+                h.value = presets[type].h;
+            }
+        }
+
+        function handleCadBgUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    uploadedCadBgImage = img;
+                    redrawCadCanvas();
+                    showToast('تم رفع المخطط كخلفية للشفّ — اضبط مقياس الرسم وارسم العناصر فوقه', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Setup CAD Canvas Mouse & Touch Events
+        function initCadCanvasListeners() {
+            const canvas = document.getElementById('cadCanvas');
+
+            function getPos(evt) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                const pos = getPos(e);
+                if (activeCadTool === 'polygon') {
+                    polygonPoints.push(pos);
+                    redrawCadCanvas();
+                    return;
+                }
+                isDrawing = true;
+                dragStart = pos;
+                dragCurrent = pos;
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                const pos = getPos(e);
+                const pxPerMeter = Math.max(5, parseFloat(document.getElementById('cad-scale-px').value) || 40);
+                document.getElementById('cad-cursor-coords').textContent = `X: ${(pos.x / pxPerMeter).toFixed(2)}m , Y: ${(pos.y / pxPerMeter).toFixed(2)}m`;
+
+                if (isDrawing) {
+                    dragCurrent = pos;
+                    redrawCadCanvas();
+                } else if (activeCadTool === 'polygon' && polygonPoints.length > 0) {
+                    dragCurrent = pos;
+                    redrawCadCanvas();
+                }
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                finalizeDrawnShape();
+            });
+
+            // Touch Support
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const pos = getPos(e);
+                if (activeCadTool === 'polygon') {
+                    polygonPoints.push(pos);
+                    redrawCadCanvas();
+                    return;
+                }
+                isDrawing = true;
+                dragStart = pos;
+                dragCurrent = pos;
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!isDrawing) return;
+                dragCurrent = getPos(e);
+                redrawCadCanvas();
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                if (!isDrawing) return;
+                isDrawing = false;
+                finalizeDrawnShape();
+            });
+        }
+
+        function finalizeDrawnShape() {
+            if (!dragStart || !dragCurrent) return;
+            const pxPerMeter = Math.max(5, parseFloat(document.getElementById('cad-scale-px').value) || 40);
+            const dx = Math.abs(dragCurrent.x - dragStart.x);
+            const dy = Math.abs(dragCurrent.y - dragStart.y);
+
+            if (dx < 8 && dy < 8) {
+                redrawCadCanvas();
+                return;
+            }
+
+            const realL = +(Math.max(dx, dy) / pxPerMeter).toFixed(2);
+            const realW = +(Math.min(dx, dy) / pxPerMeter).toFixed(2);
+
+            const heightVal = parseFloat(document.getElementById('item-height').value) || 0.60;
+            const countVal = parseInt(document.getElementById('item-count').value) || 1;
+            const customLabel = document.getElementById('item-label').value.trim();
+
+            const meta = toolMeta[activeCadTool];
+            const itemIndex = cadElements.filter(el => el.type === activeCadTool).length + 1;
+
+            cadElements.push({
+                id: Date.now(),
+                type: activeCadTool,
+                label: customLabel || `${meta.name} (${itemIndex})`,
+                length: realL,
+                width: activeCadTool === 'beam' || activeCadTool === 'wall' ? (parseFloat(document.getElementById('item-width').value) || 0.25) : realW,
+                height: heightVal,
+                count: countVal,
+                deduction: 0,
+                unitPrice: defaultPrices[activeCadTool] || 1000,
+                x: Math.min(dragStart.x, dragCurrent.x),
+                y: Math.min(dragStart.y, dragCurrent.y),
+                w: dx,
+                h: dy
+            });
+
+            dragStart = null;
+            dragCurrent = null;
+            redrawCadCanvas();
+            recalculateAllBOQ();
+            showToast(`تم رسم وإضافة: ${meta.name}`, 'success');
+        }
+
+        // Shoelace Formula for Free Polygon Area Calculation
+        function finishPolygon() {
+            if (polygonPoints.length < 3) {
+                showToast('يجب تحديد 3 نقاط على الأقل لتكوين مضلع مغلق', 'warning');
+                return;
+            }
+            const pxPerMeter = Math.max(5, parseFloat(document.getElementById('cad-scale-px').value) || 40);
+            let areaPx = 0;
+            for (let i = 0; i < polygonPoints.length; i++) {
+                const j = (i + 1) % polygonPoints.length;
+                areaPx += polygonPoints[i].x * polygonPoints[j].y;
+                areaPx -= polygonPoints[j].x * polygonPoints[i].y;
+            }
+            const realAreaM2 = +(Math.abs(areaPx) / 2 / (pxPerMeter * pxPerMeter)).toFixed(2);
+            const countVal = parseInt(document.getElementById('item-count').value) || 1;
+            const customLabel = document.getElementById('item-label').value.trim();
+
+            cadElements.push({
+                id: Date.now(),
+                type: 'polygon',
+                label: customLabel || `مسطح مضلع حر (${realAreaM2} م²)`,
+                length: realAreaM2,
+                width: 1,
+                height: 1,
+                count: countVal,
+                deduction: 0,
+                unitPrice: defaultPrices.polygon,
+                points: [...polygonPoints],
+                isPolygon: true
+            });
+
+            polygonPoints = [];
+            dragCurrent = null;
+            redrawCadCanvas();
+            recalculateAllBOQ();
+            showToast(`تم حساب مساحة المضلع الحر: ${realAreaM2} م² وإضافته للحصر`, 'success');
+        }
+
+        function cancelPolygon() {
+            polygonPoints = [];
+            dragCurrent = null;
+            redrawCadCanvas();
+        }
+
+        function addManualBOQItem() {
+            const type = document.getElementById('item-type-select').value;
+            const label = document.getElementById('item-label').value.trim();
+            const length = Math.max(0.01, parseFloat(document.getElementById('item-length').value) || 1);
+            const width = Math.max(0.01, parseFloat(document.getElementById('item-width').value) || 1);
+            const height = Math.max(0.01, parseFloat(document.getElementById('item-height').value) || 1);
+            const count = Math.max(1, parseInt(document.getElementById('item-count').value) || 1);
+            const deduction = Math.max(0, parseFloat(document.getElementById('item-deduction').value) || 0);
+
+            const meta = toolMeta[type];
+            const pxPerMeter = Math.max(5, parseFloat(document.getElementById('cad-scale-px').value) || 40);
+            const offset = (cadElements.length * 18) % 180;
+
+            cadElements.push({
+                id: Date.now(),
+                type: type,
+                label: label || `${meta.name} (إدخال يدوي)`,
+                length: length,
+                width: width,
+                height: height,
+                count: count,
+                deduction: deduction,
+                unitPrice: defaultPrices[type] || 1000,
+                x: 35 + offset,
+                y: 35 + offset,
+                w: Math.min(220, Math.max(24, length * pxPerMeter * 0.5)),
+                h: Math.min(180, Math.max(20, width * pxPerMeter * 0.5))
+            });
+
+            document.getElementById('item-label').value = '';
+            redrawCadCanvas();
+            recalculateAllBOQ();
+            showToast('تمت إضافة البند إلى جدول الحصر بنجاح', 'success');
+        }
+
+        function redrawCadCanvas() {
+            const canvas = document.getElementById('cadCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pxPerMeter = Math.max(5, parseFloat(document.getElementById('cad-scale-px').value) || 40);
+
+            // 1. Background Section/Plan Image if uploaded
+            if (uploadedCadBgImage) {
+                ctx.save();
+                ctx.globalAlpha = 0.45;
+                const ratio = Math.min(W / uploadedCadBgImage.width, H / uploadedCadBgImage.height);
+                const imgW = uploadedCadBgImage.width * ratio;
+                const imgH = uploadedCadBgImage.height * ratio;
+                ctx.drawImage(uploadedCadBgImage, (W - imgW) / 2, (H - imgH) / 2, imgW, imgH);
+                ctx.restore();
+            }
+
+            // 2. Render Stored Elements
+            cadElements.forEach(el => {
+                const meta = toolMeta[el.type] || toolMeta.footing;
+                ctx.save();
+                ctx.strokeStyle = meta.color;
+                ctx.fillStyle = meta.fill;
+                ctx.lineWidth = 2;
+
+                if (el.isPolygon && el.points) {
+                    ctx.beginPath();
+                    el.points.forEach((pt, idx) => {
+                        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                        else ctx.lineTo(pt.x, pt.y);
+                    });
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    const cx = el.points.reduce((s, p) => s + p.x, 0) / el.points.length;
+                    const cy = el.points.reduce((s, p) => s + p.y, 0) / el.points.length;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 11px Cairo';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${el.length} م²`, cx, cy);
+                } else if (el.w && el.h) {
+                    ctx.fillRect(el.x, el.y, el.w, el.h);
+                    ctx.strokeRect(el.x, el.y, el.w, el.h);
+
+                    ctx.fillStyle = document.documentElement.classList.contains('dark') ? '#f8fafc' : '#0f172a';
+                    ctx.font = 'bold 10px Cairo';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${el.label}`, el.x + el.w / 2, el.y + el.h / 2 - 4);
+                    ctx.fillStyle = meta.color;
+                    ctx.fillText(`${el.length}×${el.width}م`, el.x + el.w / 2, el.y + el.h / 2 + 9);
+                }
+                ctx.restore();
+            });
+
+            // 3. Render Active Rectangle Drag Preview
+            if (isDrawing && dragStart && dragCurrent) {
+                const meta = toolMeta[activeCadTool];
+                const x = Math.min(dragStart.x, dragCurrent.x);
+                const y = Math.min(dragStart.y, dragCurrent.y);
+                const w = Math.abs(dragCurrent.x - dragStart.x);
+                const h = Math.abs(dragCurrent.y - dragStart.y);
+
+                ctx.save();
+                ctx.strokeStyle = meta.color;
+                ctx.fillStyle = meta.fill;
+                ctx.setLineDash([5, 4]);
+                ctx.lineWidth = 2;
+                ctx.fillRect(x, y, w, h);
+                ctx.strokeRect(x, y, w, h);
+
+                const realL = (Math.max(w, h) / pxPerMeter).toFixed(2);
+                const realW = (Math.min(w, h) / pxPerMeter).toFixed(2);
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 12px Cairo';
+                ctx.fillText(`${realL}م × ${realW}م`, x + w / 2, y - 8);
+                ctx.restore();
+            }
+
+            // 4. Render Active Polygon Drawing Preview
+            if (activeCadTool === 'polygon' && polygonPoints.length > 0) {
+                ctx.save();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                polygonPoints.forEach((pt, idx) => {
+                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                });
+                if (dragCurrent) ctx.lineTo(dragCurrent.x, dragCurrent.y);
+                ctx.stroke();
+
+                polygonPoints.forEach(pt => {
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 4. COMPREHENSIVE QUANTITY TAKEOFF ENGINE (BOQ CALCULATIONS)
+        // -------------------------------------------------------------------------
+        function computeElementQuantity(el) {
+            if (el.isPolygon) {
+                return Math.max(0, (el.length * el.count) - el.deduction);
+            }
+            if (el.type === 'finishing') {
+                // Area m2
+                return Math.max(0, (el.length * el.width * el.count) - el.deduction);
+            }
+            if (el.type === 'wall' && el.width < 0.20) {
+                // Thin partition wall measured in m2
+                return Math.max(0, (el.length * el.height * el.count) - el.deduction);
+            }
+            // Volumetric elements (m3): L * W * H * Count - Deduction
+            return Math.max(0, (el.length * el.width * el.height * el.count) - el.deduction);
+        }
+
+        function getElementUnit(el) {
+            if (el.isPolygon || el.type === 'finishing') return 'م²';
+            if (el.type === 'wall' && el.width < 0.20) return 'م²';
+            return 'م³';
+        }
+
+        function recalculateAllBOQ() {
+            let totalAreaM2 = 0;
+            let explicitExcavationM3 = 0;
+            let rcFootingsM3 = 0;
+            let rcColumnsM3 = 0;
+            let rcBeamsM3 = 0;
+            let rcSlabsM3 = 0;
+            let masonryM3 = 0;
+            let masonryM2 = 0;
+            let explicitFinishingM2 = 0;
+            let grandTotalCost = 0;
+
+            const tbody = document.getElementById('boq-table-body');
+            tbody.innerHTML = '';
+
+            if (cadElements.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="py-8 text-center text-slate-400 text-xs">
+                            لا توجد عناصر مرسومة أو مضافة حالياً. ابدأ بالرسم على اللوحة أعلاه أو اضغط على <strong>"تحميل مشروع فيلا تجريبي"</strong>.
+                        </td>
+                    </tr>
+                `;
+            }
+
+            cadElements.forEach((el, index) => {
+                const qty = computeElementQuantity(el);
+                const unit = getElementUnit(el);
+                const rowTotal = qty * (el.unitPrice || 0);
+                grandTotalCost += rowTotal;
+
+                // Categorize for Engineering Summary
+                if (el.type === 'footing') {
+                    rcFootingsM3 += qty;
+                } else if (el.type === 'column') {
+                    rcColumnsM3 += qty;
+                } else if (el.type === 'beam') {
+                    rcBeamsM3 += qty;
+                } else if (el.type === 'slab') {
+                    rcSlabsM3 += qty;
+                    totalAreaM2 += (el.length * el.width * el.count);
+                } else if (el.isPolygon) {
+                    totalAreaM2 += qty;
+                } else if (el.type === 'excavation') {
+                    explicitExcavationM3 += qty;
+                } else if (el.type === 'wall') {
+                    if (unit === 'م³') {
+                        masonryM3 += qty;
+                        masonryM2 += (el.length * el.height * el.count) - el.deduction;
+                    } else {
+                        masonryM2 += qty;
+                        masonryM3 += qty * el.width;
+                    }
+                } else if (el.type === 'finishing') {
+                    explicitFinishingM2 += qty;
+                }
+
+                const meta = toolMeta[el.type] || toolMeta.footing;
+                const dimsText = el.isPolygon
+                    ? `مسطح مضلع (${el.length} م²)`
+                    : `${el.length.toFixed(2)} × ${el.width.toFixed(2)} × ${el.height.toFixed(2)}`;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-blueprint-800/50 transition';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-500">${meta.code}-${index + 1}</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100">${el.label}</td>
+                    <td class="py-2.5 px-3 text-center font-semibold">${unit}</td>
+                    <td class="py-2.5 px-3 text-center font-bold">${el.count}</td>
+                    <td class="py-2.5 px-3 text-center font-mono text-xs">${dimsText}</td>
+                    <td class="py-2.5 px-3 text-center text-rose-400">${el.deduction > 0 ? '-' + el.deduction : '0'}</td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-sky-600 dark:text-sky-400">${qty.toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <input type="number" value="${el.unitPrice}" min="0" step="10" onchange="updateItemPrice(${el.id}, this.value)" class="w-20 px-2 py-1 rounded-lg bg-slate-100 dark:bg-blueprint-950 border border-slate-300 dark:border-slate-700 text-center font-bold text-xs">
+                    </td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-emerald-500">${rowTotal.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td class="py-2.5 px-3 text-center no-print">
+                        <button onclick="deleteBOQItem(${el.id})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/15 transition" title="حذف البند">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Derived Civil/Architectural Engineering Quantities
+            const totalRCM3 = rcFootingsM3 + rcColumnsM3 + rcBeamsM3 + rcSlabsM3;
+
+            // Plain Concrete (PC) under footings: assumed 0.30m thickness & +0.30m working offset
+            const estimatedPCM3 = cadElements
+                .filter(el => el.type === 'footing')
+                .reduce((acc, f) => acc + ((f.length + 0.30) * (f.width + 0.30) * 0.30 * f.count), 0);
+
+            // Excavation & Backfill: use explicit excavation if entered, otherwise derive from footings + working space (1.5m depth)
+            const derivedExcavationM3 = cadElements
+                .filter(el => el.type === 'footing')
+                .reduce((acc, f) => acc + ((f.length + 0.60) * (f.width + 0.60) * 1.50 * f.count), 0);
+            const finalExcavationM3 = explicitExcavationM3 > 0 ? explicitExcavationM3 : derivedExcavationM3;
+            const netBackfillM3 = Math.max(0, finalExcavationM3 - (estimatedPCM3 + rcFootingsM3 + rcColumnsM3 * 0.35));
+
+            // Reinforcement Steel Calculation (kg & Tons)
+            const steelKg = (rcFootingsM3 * steelRatios.footing) +
+                            (rcColumnsM3 * steelRatios.column) +
+                            (rcBeamsM3 * steelRatios.beam) +
+                            (rcSlabsM3 * steelRatios.slab);
+            const steelTons = steelKg / 1000;
+
+            // Plastering, Painting & Flooring Derived Estimates
+            const plasterAndPaintM2 = explicitFinishingM2 > 0 ? explicitFinishingM2 : (masonryM2 * 2 + totalAreaM2);
+            const flooringM2 = totalAreaM2;
+            const estimatedBricksCount = Math.round(masonryM3 * 400);
+
+            // Update Summary UI Cards
+            document.getElementById('sum-total-area').textContent = `${totalAreaM2.toFixed(2)} م²`;
+            document.getElementById('sum-excavation').textContent = `${finalExcavationM3.toFixed(2)} م³`;
+            document.getElementById('sum-backfill-note').textContent = `الردم الصافي التقديري: ${netBackfillM3.toFixed(2)} م³`;
+
+            document.getElementById('sum-rc-concrete').textContent = `${totalRCM3.toFixed(2)} م³`;
+            document.getElementById('sum-pc-note').textContent = `خرسانة عادية (نظافة): ${estimatedPCM3.toFixed(2)} م³`;
+
+            document.getElementById('sum-steel-tons').textContent = `${steelTons.toFixed(3)} طن`;
+            document.getElementById('sum-steel-kg').textContent = `الإجمالي بالكيلوجرام: ${Math.round(steelKg).toLocaleString('ar-EG')} كجم`;
+
+            document.getElementById('rc-footings').textContent = `${rcFootingsM3.toFixed(2)} م³`;
+            document.getElementById('rc-columns').textContent = `${rcColumnsM3.toFixed(2)} م³`;
+            document.getElementById('rc-beams').textContent = `${rcBeamsM3.toFixed(2)} م³`;
+            document.getElementById('rc-slabs').textContent = `${rcSlabsM3.toFixed(2)} م³`;
+
+            document.getElementById('sum-masonry-m3').textContent = `${masonryM3.toFixed(2)} م³`;
+            document.getElementById('sum-masonry-m2').textContent = `مسطح المباني: ${masonryM2.toFixed(1)} م² (~${estimatedBricksCount.toLocaleString('ar-EG')} طوبة)`;
+
+            document.getElementById('sum-finishing-m2').textContent = `${(plasterAndPaintM2 + flooringM2).toFixed(1)} م²`;
+            document.getElementById('sum-finishing-breakdown').textContent = `بياض ودهان: ${plasterAndPaintM2.toFixed(1)} م² | أرضيات: ${flooringM2.toFixed(1)} م²`;
+
+            document.getElementById('grand-total-cost').textContent = `${grandTotalCost.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م / ر.س`;
+        }
+
+        function updateItemPrice(id, newPrice) {
+            const el = cadElements.find(item => item.id === id);
+            if (el) {
+                el.unitPrice = Math.max(0, parseFloat(newPrice) || 0);
+                recalculateAllBOQ();
+            }
+        }
+
+        function deleteBOQItem(id) {
+            cadElements = cadElements.filter(item => item.id !== id);
+            redrawCadCanvas();
+            recalculateAllBOQ();
+            showToast('تم حذف البند من جدول الحصر', 'info');
+        }
+
+        function clearBOQWorkspace() {
+            cadElements = [];
+            uploadedCadBgImage = null;
+            polygonPoints = [];
+            redrawCadCanvas();
+            recalculateAllBOQ();
+            showToast('تم مسح لوحة الرسم وجدول الكميات بالكامل', 'warning');
+        }
+
+        // Load Ready-Made Sample Villa Project for Instant Demonstration
+        function loadSampleVillaBOQ() {
+            cadElements = [
+                {
+                    id: 101, type: 'footing', label: 'قواعد مسلحة منفصلة نموذج (ق1)',
+                    length: 2.20, width: 1.90, height: 0.60, count: 12, deduction: 0,
+                    unitPrice: 4800, x: 40, y: 40, w: 88, h: 76
+                },
+                {
+                    id: 102, type: 'footing', label: 'قواعد مسلحة مركزية نموذج (ق2)',
+                    length: 2.60, width: 2.40, height: 0.70, count: 4, deduction: 0,
+                    unitPrice: 4800, x: 150, y: 40, w: 104, h: 96
+                },
+                {
+                    id: 103, type: 'column', label: 'أعمدة خرسانية للدور الأرضي والأول (ع1)',
+                    length: 0.65, width: 0.30, height: 3.30, count: 32, deduction: 0,
+                    unitPrice: 5600, x: 280, y: 50, w: 28, h: 28
+                },
+                {
+                    id: 104, type: 'beam', label: 'سملات وكمرات رابطة للأساسات والأسقف',
+                    length: 68.0, width: 0.25, height: 0.65, count: 2, deduction: 0,
+                    unitPrice: 5200, x: 40, y: 155, w: 260, h: 22
+                },
+                {
+                    id: 105, type: 'slab', label: 'بلاطات أسقف خرسانية مصمتة (دورين)',
+                    length: 16.0, width: 12.5, height: 0.16, count: 2, deduction: 12.0,
+                    unitPrice: 5000, x: 330, y: 40, w: 210, h: 165
+                },
+                {
+                    id: 106, type: 'wall', label: 'مباني طوب أسمنتي للحوائط الخارجية (25سم)',
+                    length: 54.0, width: 0.25, height: 3.00, count: 2, deduction: 28.0,
+                    unitPrice: 1450, x: 40, y: 205, w: 240, h: 20
+                },
+                {
+                    id: 107, type: 'wall', label: 'قواطيع مباني داخلية (12سم)',
+                    length: 42.0, width: 0.12, height: 2.90, count: 2, deduction: 22.0,
+                    unitPrice: 320, x: 40, y: 245, w: 210, h: 14
+                }
+            ];
+
+            redrawCadCanvas();
+            recalculateAllBOQ();
+            showToast('تم تحميل بيانات ومخطط فيلا سكنية دورين وحصر كافة البنود بنجاح!', 'success');
+        }
+
+        // Export BOQ Table to UTF-8 BOM CSV (Excel Arabic Ready)
+        function exportBOQToCSV() {
+            if (cadElements.length === 0) {
+                showToast('جدول الحصر فارغ! أضف بنوداً أولاً قبل التصدير.', 'warning');
+                return;
+            }
+
+            const headers = ['كود البند', 'بيان الأعمال والوصف الهندسي', 'الوحدة', 'العدد', 'الطول (م)', 'العرض (م)', 'الارتفاع/السمك (م)', 'الخصومات', 'الكمية الصافية', 'سعر الوحدة', 'الإجمالي'];
+            const rows = [headers.join(',')];
+
+            let totalCost = 0;
+            cadElements.forEach((el, idx) => {
+                const meta = toolMeta[el.type] || toolMeta.footing;
+                const qty = computeElementQuantity(el);
+                const unit = getElementUnit(el);
+                const subTotal = qty * (el.unitPrice || 0);
+                totalCost += subTotal;
+
+                const row = [
+                    `"${meta.code}-${idx + 1}"`,
+                    `"${el.label.replace(/"/g, '""')}"`,
+                    `"${unit}"`,
+                    el.count,
+                    el.length.toFixed(2),
+                    el.width.toFixed(2),
+                    el.height.toFixed(2),
+                    el.deduction.toFixed(2),
+                    qty.toFixed(2),
+                    (el.unitPrice || 0).toFixed(2),
+                    subTotal.toFixed(2)
+                ];
+                rows.push(row.join(','));
+            });
+
+            rows.push(`"","التكلفة التقديرية الإجمالية للمشروع","","","","","","","","",${totalCost.toFixed(2)}`);
+
+            // UTF-8 BOM for proper Arabic rendering in Microsoft Excel
+            const csvContent = '\uFEFF' + rows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'مقايسة_حصر_الكميات_المهندس_الذكي.csv';
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير جدول حصر الكميات إلى ملف Excel (CSV) بنجاح', 'success');
+        }
+
+        // -------------------------------------------------------------------------
+        // 5. BOOTSTRAP ON WINDOW LOAD
+        // -------------------------------------------------------------------------
+        window.addEventListener('resize', () => {
+            resizeCanvases();
+            if (currentTab === 'arch') generateArchitecturalPlan();
+            else redrawCadCanvas();
+        });
+
+        window.onload = function() {
+            resizeCanvases();
+            generateArchitecturalPlan();
+            initCadCanvasListeners();
+            recalculateAllBOQ();
+        };
+    </script>
+</body>
+</html>
